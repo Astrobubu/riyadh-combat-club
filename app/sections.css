@@ -2517,6 +2517,14 @@
     min-height: calc(100svh - var(--hero-mobile-pad-top) - var(--hero-mobile-pad-bottom));
     grid-template-rows: none;
   }
+  /* Shrinkable spacer pushes content down on tall screens,
+     shrinks on short screens so buttons always stay in view. */
+  .hero__shell::before {
+    content: '';
+    display: block;
+    flex: 0 1 clamp(200px, 52svh, 420px);
+    min-height: 0;
+  }
   .hero__media {
     position: absolute;
     inset: 0;
@@ -2535,7 +2543,8 @@
     inset: auto;
     z-index: 3;
     max-width: none;
-    margin-top: clamp(280px, 58svh, 500px);
+    margin-top: 0;
+    flex-shrink: 0;
     padding: 0 clamp(20px, 6vw, 34px) clamp(12px, 3vw, 20px);
   }
   .hero__cluster {
