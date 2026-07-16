@@ -234,7 +234,10 @@
   z-index: 6;
 }
 .hero__title {
-  font-size: clamp(2.5rem, 7vw, 6rem);
+  /* The cutout cards are pinned to the shell bottom, so cap the display type
+     against viewport height as well as width to keep both layers separate on
+     wide, relatively short desktop screens. */
+  font-size: clamp(2.5rem, min(6vw, 8vh), 5.25rem);
   line-height: 0.96;
   font-weight: 800;
   letter-spacing: -0.04em;
@@ -2517,12 +2520,12 @@
     min-height: calc(100svh - var(--hero-mobile-pad-top) - var(--hero-mobile-pad-bottom));
     grid-template-rows: none;
   }
-  /* Shrinkable spacer pushes content down on tall screens,
-     shrinks on short screens so buttons always stay in view. */
+  /* Keep enough image visible above the copy without pushing the lower copy
+     and CTAs beyond a short phone viewport. */
   .hero__shell::before {
     content: '';
     display: block;
-    flex: 0 1 clamp(200px, 52svh, 420px);
+    flex: 0 1 clamp(160px, 32svh, 280px);
     min-height: 0;
   }
   .hero__media {

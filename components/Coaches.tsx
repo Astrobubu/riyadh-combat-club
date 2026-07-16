@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { FaArrowLeft, FaArrowRight, FaXmark } from "react-icons/fa6";
 import { COACHES, type Coach } from "@/lib/data";
@@ -171,27 +172,29 @@ export default function Coaches() {
         </div>
       </div>
 
-      {selected && (
-        <div className="coach-pop" role="dialog" aria-modal="true" aria-label={selected.name} onClick={() => setSelected(null)}>
-          <div className="coach-pop__card molded" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="coach-pop__close" aria-label="Close" onClick={() => setSelected(null)}>
-              <FaXmark aria-hidden="true" focusable="false" />
-            </button>
-            <div className="coach-pop__portrait">
-              <Image src={selected.image} alt={selected.name} fill sizes="340px" style={{ objectFit: "cover", objectPosition: "center top" }} />
-            </div>
-            <div className="coach-pop__body">
-              <p className="coach-pop__cat">{selected.specialty}</p>
-              <h3 className="coach-pop__name">{selected.name}</h3>
-              <div className="coach-pop__stats">
-                <span>{selected.rank}</span>
-                <span>{selected.years} yrs coaching</span>
+      {selected &&
+        createPortal(
+          <div className="coach-pop" role="dialog" aria-modal="true" aria-label={selected.name} onClick={() => setSelected(null)}>
+            <div className="coach-pop__card molded" onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="coach-pop__close" aria-label="Close" onClick={() => setSelected(null)}>
+                <FaXmark aria-hidden="true" focusable="false" />
+              </button>
+              <div className="coach-pop__portrait">
+                <Image src={selected.image} alt={selected.name} fill sizes="340px" style={{ objectFit: "cover", objectPosition: "center top" }} />
               </div>
-              <p className="coach-pop__bio">{selected.bio}</p>
+              <div className="coach-pop__body">
+                <p className="coach-pop__cat">{selected.specialty}</p>
+                <h3 className="coach-pop__name">{selected.name}</h3>
+                <div className="coach-pop__stats">
+                  <span>{selected.rank}</span>
+                  <span>{selected.years} yrs coaching</span>
+                </div>
+                <p className="coach-pop__bio">{selected.bio}</p>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </section>
   );
 }
