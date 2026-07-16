@@ -15,6 +15,9 @@ export default function FinalCTA() {
 
   useGSAP(
     () => {
+      const section = root.current;
+      if (!section) return;
+
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.from(".final__content > *", {
@@ -41,12 +44,12 @@ export default function FinalCTA() {
         gsap.to(".final__bg", {
           scale: 1.12,
           ease: "none",
-          scrollTrigger: { trigger: ".final", start: "top bottom", end: "bottom top", scrub: true },
+          scrollTrigger: { trigger: section, start: "top bottom", end: "bottom top", scrub: true },
         });
         gsap.to(".final__ghost", {
           xPercent: -30,
           ease: "none",
-          scrollTrigger: { trigger: ".final", start: "top bottom", end: "bottom top", scrub: true },
+          scrollTrigger: { trigger: section, start: "top bottom", end: "bottom top", scrub: true },
         });
       });
       mm.add("(prefers-reduced-motion: reduce)", () => {

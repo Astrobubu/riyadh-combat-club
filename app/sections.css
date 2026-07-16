@@ -572,11 +572,28 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
+  width: min(720px, 100%);
   margin-top: 1.25rem;
+  padding: 0.7rem;
+  border: 1px solid rgba(10, 10, 11, 0.13);
+  border-radius: var(--r-panel);
+  background: rgba(10, 10, 11, 0.035);
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .branches__locator .btn:disabled {
   cursor: wait;
   opacity: 0.68;
+}
+.branches__locator-copy {
+  display: grid;
+  gap: 0.12rem;
+}
+.branches__locator-label {
+  color: var(--grey-dim);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 .branches__location-status {
   max-width: 52ch;
@@ -585,8 +602,20 @@
   font-size: 0.82rem;
   font-weight: 550;
 }
+.branches__locator.is-locating {
+  border-color: rgba(226, 35, 26, 0.6);
+  box-shadow: 0 0 0 4px rgba(226, 35, 26, 0.09);
+}
+.branches__locator.is-found {
+  border-color: var(--carbon);
+  background: var(--carbon);
+  box-shadow: 0 12px 30px rgba(10, 10, 11, 0.14);
+}
+.branches__locator.is-found .branches__locator-label {
+  color: var(--rcc-red);
+}
 .branches__locator.is-found .branches__location-status {
-  color: var(--ink);
+  color: var(--paper);
   font-weight: 700;
 }
 .branches__locator.is-error .branches__location-status {
@@ -608,6 +637,7 @@
   flex-direction: column;
 }
 .br-item {
+  position: relative;
   width: 100%;
   display: grid;
   grid-template-columns: auto 1fr;
@@ -630,6 +660,26 @@
 .br-item.is-active {
   opacity: 1;
   padding-left: 0.7rem;
+}
+.br-item.is-nearest {
+  opacity: 1;
+  padding-right: 4.8rem;
+  box-shadow: inset 3px 0 0 var(--rcc-red);
+}
+.br-item.is-nearest::after {
+  content: "Nearest";
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  padding: 0.28em 0.58em;
+  border-radius: var(--r-pill);
+  background: var(--rcc-red);
+  color: #fff;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .br-item__i {
   grid-area: i;
@@ -2036,10 +2086,18 @@
     align-items: flex-start;
     flex-direction: column;
     margin-top: 1rem;
+    padding: 0.65rem;
   }
   .branches__location-status {
     font-size: 0.76rem;
     line-height: 1.4;
+  }
+  .br-item.is-nearest {
+    padding-right: 3.75rem;
+  }
+  .br-item.is-nearest::after {
+    right: 0.35rem;
+    font-size: 0.48rem;
   }
   .branches__layout {
     gap: 16px;

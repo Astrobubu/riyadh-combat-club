@@ -30,6 +30,7 @@ function formatDistance(value: number) {
 
 export default function Branches() {
   const root = useRef<HTMLElement>(null);
+  const locationRequestInFlight = useRef(false);
   const [active, setActive] = useState(0);
   const [location, setLocation] = useState<LocationResult>({
     status: "idle",
@@ -38,14 +39,18 @@ export default function Branches() {
   const { openBooking, openSchedule } = useModals();
 
   const findNearestBranch = useCallback(() => {
+    if (locationRequestInFlight.current) return;
+
     if (!("geolocation" in navigator)) {
       setLocation({ status: "error", message: "Location is unavailable in this browser. Select a branch below." });
       return;
     }
 
+    locationRequestInFlight.current = true;
     setLocation({ status: "locating", message: "Checking your location…" });
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        locationRequestInFlight.current = false;
         const nearest = BRANCHES.map((branch, index) => ({
           branch,
           index,
@@ -61,10 +66,18 @@ export default function Branches() {
         });
       },
       (error) => {
-        const message =
-          error.code === error.PERMISSION_DENIED
-            ? "Location access was blocked. Allow it in your browser or select a branch below."
-            : "We could not determine your location. Select a branch below or try again.";
+        locationRequestInFlight.current = false;
+        let message = "We could not determine your location. Select a branch below or try again.";
+
+        if (error.code === error.PERMISSION_DENIED) {
+          message = "Location access was blocked. Allow it in your browser or select a branch below.";
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          message =
+            "Your device could not get a location. Turn on Location Services or Wi-Fi, then try again—or select a branch below.";
+        } else if (error.code === error.TIMEOUT) {
+          message = "Location lookup timed out. Try again or select a branch below.";
+        }
+
         setLocation({ status: "error", message });
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
@@ -95,11 +108,26 @@ export default function Branches() {
             onClick={findNearestBranch}
             disabled={location.status === "locating"}
           >
-            {location.status === "locating" ? "Finding nearest…" : "Use my location"}
+            {location.status === "locating"
+              ? "Finding nearest…"
+              : location.status === "found"
+                ? "Recheck location"
+                : "Use my location"}
           </button>
-          <p className="branches__location-status" role="status" aria-live="polite">
-            {location.message}
-          </p>
+          <div className="branches__locator-copy">
+            <span className="branches__locator-label">
+              {location.status === "found"
+                ? "Nearest branch found"
+                : location.status === "locating"
+                  ? "Locating you"
+                  : location.status === "error"
+                    ? "Location needs attention"
+                    : "Nearest branch finder"}
+            </span>
+            <p className="branches__location-status" role="status" aria-live="polite">
+              {location.message}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -111,8 +139,8 @@ export default function Branches() {
                 type="button"
                 role="tab"
                 aria-selected={active === i}
-                className={`br-item${active === i ? " is-active" : ""}`}
-                onMouseEnter={() => setActive(i)}
+                aria-label={`${br.name}, ${br.area}${location.status === "found" && location.branchId === br.id ? ", nearest branch" : ""}`}
+                className={`br-item${active === i ? " is-active" : ""}${location.status === "found" && location.branchId === br.id ? " is-nearest" : ""}`}
                 onFocus={() => setActive(i)}
                 onClick={() => setActive(i)}
               >
@@ -149,8 +177,10 @@ export default function Branches() {
           <div className="branch-panel__info bp-info molded--paper">
             <div className="bp-info__inner" key={active}>
               <p className="branch-panel__chip">
-                {location.status === "found" && location.branchId === b.id
-                  ? `Nearest · ≈ ${formatDistance(location.distanceKm)} away`
+                {location.status === "found"
+                  ? location.branchId === b.id
+                    ? `Nearest · ≈ ${formatDistance(location.distanceKm)} away`
+                    : `Viewing another branch · nearest is ${BRANCHES.find((branch) => branch.id === location.branchId)?.name}`
                   : "Active branch"}
               </p>
               <h3 className="branch-panel__name">{b.name}</h3>
