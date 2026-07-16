@@ -4,6 +4,7 @@ import { useRef } from "react";
 import Image from "next/image";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { CLASSES } from "@/lib/data";
+import { triggerNearestBranchLookup } from "@/lib/branchLocation";
 import { useModals } from "./ModalProvider";
 
 const GHOST = [...CLASSES.map((c) => c.name.toUpperCase()), "RCC"].join("  ·  ") + "  ·  ";
@@ -87,7 +88,7 @@ export default function FinalCTA() {
               <button type="button" className="btn btn--red btn--lg" onClick={() => openBooking()}>
                 Book free trial
               </button>
-              <a href="#branches" className="btn btn--ghost-light btn--lg">
+              <a href="#branches" className="btn btn--ghost-light btn--lg" onClick={triggerNearestBranchLookup}>
                 Find nearest branch
               </a>
               <a href="#classes" className="btn btn--ghost-light btn--lg">

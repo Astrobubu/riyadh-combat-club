@@ -1,14 +1,80 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { BRANCHES } from "@/lib/data";
+import { FIND_NEAREST_BRANCH_EVENT } from "@/lib/branchLocation";
 import { useModals } from "./ModalProvider";
+
+type LocationResult =
+  | { status: "idle"; message: string }
+  | { status: "locating"; message: string }
+  | { status: "found"; message: string; branchId: string; distanceKm: number }
+  | { status: "error"; message: string };
+
+function distanceKm(fromLat: number, fromLng: number, toLat: number, toLng: number) {
+  const earthRadiusKm = 6371;
+  const toRadians = (value: number) => (value * Math.PI) / 180;
+  const latDelta = toRadians(toLat - fromLat);
+  const lngDelta = toRadians(toLng - fromLng);
+  const a =
+    Math.sin(latDelta / 2) ** 2 +
+    Math.cos(toRadians(fromLat)) * Math.cos(toRadians(toLat)) * Math.sin(lngDelta / 2) ** 2;
+
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDistance(value: number) {
+  return value < 1 ? `${Math.round(value * 1000)} m` : `${value.toFixed(1)} km`;
+}
 
 export default function Branches() {
   const root = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
+  const [location, setLocation] = useState<LocationResult>({
+    status: "idle",
+    message: "Use your location to select the closest branch. It stays in your browser.",
+  });
   const { openBooking, openSchedule } = useModals();
+
+  const findNearestBranch = useCallback(() => {
+    if (!("geolocation" in navigator)) {
+      setLocation({ status: "error", message: "Location is unavailable in this browser. Select a branch below." });
+      return;
+    }
+
+    setLocation({ status: "locating", message: "Checking your location…" });
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const nearest = BRANCHES.map((branch, index) => ({
+          branch,
+          index,
+          distanceKm: distanceKm(coords.latitude, coords.longitude, branch.latitude, branch.longitude),
+        })).reduce((best, candidate) => (candidate.distanceKm < best.distanceKm ? candidate : best));
+
+        setActive(nearest.index);
+        setLocation({
+          status: "found",
+          branchId: nearest.branch.id,
+          distanceKm: nearest.distanceKm,
+          message: `${nearest.branch.name} is approximately ${formatDistance(nearest.distanceKm)} away.`,
+        });
+      },
+      (error) => {
+        const message =
+          error.code === error.PERMISSION_DENIED
+            ? "Location access was blocked. Allow it in your browser or select a branch below."
+            : "We could not determine your location. Select a branch below or try again.";
+        setLocation({ status: "error", message });
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener(FIND_NEAREST_BRANCH_EVENT, findNearestBranch);
+    return () => window.removeEventListener(FIND_NEAREST_BRANCH_EVENT, findNearestBranch);
+  }, [findNearestBranch]);
 
   const b = BRANCHES[active];
 
@@ -22,6 +88,19 @@ export default function Branches() {
           One standard of training.
         </h2>
         <p className="branches__hint">Select a branch to explore it.</p>
+        <div className={`branches__locator is-${location.status}`}>
+          <button
+            type="button"
+            className="btn btn--red btn--sm"
+            onClick={findNearestBranch}
+            disabled={location.status === "locating"}
+          >
+            {location.status === "locating" ? "Finding nearest…" : "Use my location"}
+          </button>
+          <p className="branches__location-status" role="status" aria-live="polite">
+            {location.message}
+          </p>
+        </div>
       </div>
 
       <div className="wrap branches__layout">
@@ -69,7 +148,11 @@ export default function Branches() {
 
           <div className="branch-panel__info bp-info molded--paper">
             <div className="bp-info__inner" key={active}>
-              <p className="branch-panel__chip">Active branch</p>
+              <p className="branch-panel__chip">
+                {location.status === "found" && location.branchId === b.id
+                  ? `Nearest · ≈ ${formatDistance(location.distanceKm)} away`
+                  : "Active branch"}
+              </p>
               <h3 className="branch-panel__name">{b.name}</h3>
               <p className="branch-panel__area">{b.area}</p>
               <p className="branch-panel__addr">{b.address}</p>

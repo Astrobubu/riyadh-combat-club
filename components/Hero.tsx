@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { gsap, SplitText, useGSAP } from "@/lib/gsap";
 import { HERO_SLIDES, BRANCHES, CLASSES } from "@/lib/data";
+import { triggerNearestBranchLookup } from "@/lib/branchLocation";
 import { useModals } from "./ModalProvider";
 
 const TICKER = BRANCHES.map((b) => b.name.toUpperCase());
@@ -202,7 +203,7 @@ export default function Hero() {
                 <li key={c.id}>{c.name}</li>
               ))}
             </ul>
-            <a href="#branches" className="cut-link">
+            <a href="#branches" className="cut-link" onClick={triggerNearestBranchLookup}>
               Find nearest branch →
             </a>
             <span className="notch notch--tl" style={{ "--surface": "var(--carbon-2)" } as React.CSSProperties} />
